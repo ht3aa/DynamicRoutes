@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources;
 
+use App\Enums\HttpMethod;
+use App\Enums\MiddlewareType;
 use App\Filament\Resources\ApiRouteResource\Pages;
 use App\Models\ApiRoute;
 use Exception;
@@ -31,10 +33,7 @@ class ApiRouteResource extends Resource
                     ->required()
                     ->label('Middleware')
                     ->searchable()
-                    ->options([
-                        "api" => "API",
-                        "web" => "WEB",
-                    ])
+                    ->options(MiddlewareType::class)
                     ->live(onBlur: true)
                     ->placeholder('Select a middleware first...')
                     ->afterStateUpdated(function ($state, $set) {
@@ -101,7 +100,7 @@ class ApiRouteResource extends Resource
                         $middleware = $get('middleware') ?? 'api';
                         $controller_name = $get('controller_name');
                         $service_group = $get('service_group');
-                        $controller_class = $service_group == "/" ? "App\\Http\\Controllers\\" . ucfirst($middleware) . "\\{$controller_name}" : "App\\Http\\Controllers\\" . ucfirst($middleware) ."\\" . ucfirst($service_group) . "\\{$controller_name}";
+                        $controller_class = $service_group == "/" ? "App\\Http\\Controllers\\" . ucfirst($middleware) . "\\{$controller_name}" : "App\\Http\\Controllers\\" . ucfirst($middleware) . "\\" . ucfirst($service_group) . "\\{$controller_name}";
                         $controller_name_parts = explode('\\', $controller_class);
                         $last_part = end($controller_name_parts);
                         $controller_class = str_replace($last_part, ucfirst($last_part), $controller_class);
@@ -146,16 +145,10 @@ class ApiRouteResource extends Resource
                     ->searchable()
                     ->placeholder('Select a controller first...'),
 
-        Forms\Components\Select::make('http_method')
+                Forms\Components\Select::make('http_method')
                     ->required()
-                    ->options([
-                        'GET' => 'GET',
-                        'POST' => 'POST',
-                        'PUT' => 'PUT',
-                        'PATCH' => 'PATCH',
-                        'DELETE' => 'DELETE',
-                    ])
-                    ->default('POST'),
+                    ->options(HttpMethod::class)
+                    ->default(HttpMethod::Post->value),
 
                 Forms\Components\Toggle::make('is_active')
                     ->required()
@@ -173,11 +166,6 @@ class ApiRouteResource extends Resource
                 Tables\Columns\TextColumn::make('middleware')
                     ->sortable()
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'api' => 'warning',
-                        'web' => 'success',
-                        default => 'secondary',
-                    })
                     ->searchable(),
                 Tables\Columns\TextColumn::make('service_group')
                     ->sortable()
@@ -196,7 +184,6 @@ class ApiRouteResource extends Resource
 
                 Tables\Columns\TextColumn::make('http_method')
                     ->badge()
-                    ->color('success')
                     ->searchable(),
 
                 Tables\Columns\ToggleColumn::make('is_active')
