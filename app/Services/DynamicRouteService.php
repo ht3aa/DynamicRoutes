@@ -22,26 +22,26 @@ class DynamicRouteService
 
     protected function registerRoute(ApiRoute $route): void
     {
-        $method = strtolower($route->http_method);
+        $method = strtolower($route->http_method->value);
         $path = "{$route->service_group}/{$route->route_name}";
-        $middleware = $route->middleware ?? 'api';
+        $middleware = $route->middleware->value ?? 'api';
         $controller_class = "App\\Http\\Controllers\\" . ucfirst($middleware) . "\\" . ucfirst($route->service_group) . "\\{$route->controller_name}";
-        
+
         \Log::info("Registering route: {$method} {$path} -> {$controller_class}");
-        
+
         // Try multiple case variations if class doesn't exist
         $controller_name_parts = explode('\\', $controller_class);
         $last_part = end($controller_name_parts);
-        
+
         $possible_classes = [
             $controller_class,
             str_replace(ucfirst($last_part), $last_part, $controller_class), // original case
             str_replace(ucfirst($last_part), strtolower($last_part), $controller_class), // lowercase
             str_replace(ucfirst($last_part), strtoupper($last_part), $controller_class), // uppercase
         ];
-        
+
         \Log::info("Trying possible classes for route {$path}: " . implode(', ', $possible_classes));
-        
+
         $found_class = null;
         foreach ($possible_classes as $class) {
             if (class_exists($class)) {
@@ -50,12 +50,12 @@ class DynamicRouteService
                 break;
             }
         }
-        
+
         if (!$found_class) {
             Log::warning("Controller class not found for route {$path}. Tried: " . implode(', ', $possible_classes));
             return;
         }
-        
+
         $controller_class = $found_class;
 
         if (!class_exists($controller_class)) {
